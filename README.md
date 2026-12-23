@@ -6,6 +6,9 @@ pipeline turns public API responses into traceable, quality-checked
 country/year/vaccine records; the dashboard highlights coverage gaps and trends
 from either the public snapshot or local PostgreSQL.
 
+**Live demo:** [Kali2Kali dashboard](https://kali2kalivaccinepipelines.streamlit.app/) —
+shows a dated WHO data snapshot, not live data.
+
 > **National estimates, not patient records or clinical advice.**
 
 Built with GitHub Copilot. I defined the requirements, reviewed each milestone
