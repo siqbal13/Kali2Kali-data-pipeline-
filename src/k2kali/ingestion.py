@@ -59,7 +59,7 @@ def download_wuenic_data(
     *,
     session: requests.Session | None = None,
 ) -> Path:
-    """Persist each original API response page and a provenance manifest."""
+    """Persist the configured WHO/UNICEF national coverage responses."""
     downloaded_at = datetime.now(timezone.utc)
     run_id = downloaded_at.strftime("%Y%m%dT%H%M%SZ") + "_" + uuid.uuid4().hex[:8]
     run_dir = data_dir / run_id
@@ -71,7 +71,9 @@ def download_wuenic_data(
         "downloaded_at": downloaded_at.isoformat(),
         "api_root": API_ROOT,
         "country_codes": list(COUNTRY_CODES),
-        "indicator_codes": [indicator.code for indicator in WUENIC_INDICATORS],
+        "indicator_codes": [
+            indicator.code for indicator in WUENIC_INDICATORS
+        ],
         "responses": [],
         "record_count": 0,
     }

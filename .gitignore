@@ -10,6 +10,7 @@
 *.credentials
 credentials.json
 credentials.*
+.streamlit/secrets.toml
 .pgpass
 credentials/
 secrets/

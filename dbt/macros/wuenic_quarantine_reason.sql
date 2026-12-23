@@ -19,9 +19,11 @@ case
         'WHS8_110',
         'VACCINECOVERAGE_IPV1',
         'VACCINECOVERAGE_MENA_C',
-        'VACCINECOVERAGE_DTP1'
+        'VACCINECOVERAGE_DTP1',
+        'ROTAC',
+        'VACCINECOVERAGE_YFV'
     )
-        then 'indicator_code is not in the WUENIC source catalog'
+        then 'indicator_code is not in the configured source catalog'
     when status not in (
         'available',
         'missing',

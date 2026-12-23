@@ -1,4 +1,4 @@
-"""WHO GHO WUENIC indicator metadata and normalized source-record contract."""
+"""WHO GHO coverage indicator metadata and normalized source-record contract."""
 
 from __future__ import annotations
 
@@ -123,12 +123,41 @@ WUENIC_INDICATORS = (
         "dtp",
         "DTP1 and DTP3 are different doses in the same series; do not treat them as independent vaccines.",
     ),
+    IndicatorSpec(
+        "ROTAC",
+        "Rotavirus vaccines completed dose (RotaC) immunization coverage among 1-year-olds (%) (WUENIC)",
+        "Rotavirus vaccine",
+        "second or third dose (RotaC)",
+        "children aged 1 year",
+        "rotavirus",
+        "WHO's WUENIC definition identifies RotaC as dose 2 or 3 depending on the national schedule.",
+    ),
+    IndicatorSpec(
+        "VACCINECOVERAGE_YFV",
+        "Yellow fever vaccine (YFV) immunization coverage among 1-year-olds (%) (WUENIC)",
+        "Yellow fever vaccine",
+        "single dose (YFV)",
+        "children aged 1 year",
+        "yellow_fever",
+        "WHO lists YFV for countries at risk where vaccination is recommended; GHO has no introduction-status field, so zeros are unverified.",
+    ),
 )
 
-INDICATOR_BY_CODE = {indicator.code: indicator for indicator in WUENIC_INDICATORS}
+INDICATOR_BY_CODE = {
+    indicator.code: indicator for indicator in WUENIC_INDICATORS
+}
 
-# The final-dose rank uses DTP3 for the pentavalent group, plus MCV2 and IPVc.
-FINAL_DOSE_RANK_CODES = ("WHS4_100", "MCV2", "WHS4_544")
+# Rank final-dose indicators and completed-dose series. DTP3 represents
+# pentavalent components once; PCV3 and IPVc retain their comparability flags.
+# YFV is a single-dose antigen and ranks only where a usable estimate exists.
+FINAL_DOSE_RANK_CODES = (
+    "WHS4_100",
+    "MCV2",
+    "WHS4_544",
+    "PCV3",
+    "ROTAC",
+    "VACCINECOVERAGE_YFV",
+)
 FIRST_DOSE_TREND_ONLY_CODES = (
     "VACCINECOVERAGE_DTP1",
     "WHS8_110",

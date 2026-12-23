@@ -74,8 +74,9 @@ def test_download_persists_raw_pages_and_provenance(tmp_path: Path):
 
     manifest = json.loads((run_dir / "manifest.json").read_text())
     assert manifest["status"] == "completed"
-    assert manifest["record_count"] == 11
-    assert len(manifest["responses"]) == 12
+    assert manifest["record_count"] == 13
+    assert len(manifest["responses"]) == 14
+    assert manifest["indicator_codes"][-1] == "VACCINECOVERAGE_YFV"
     assert session.calls[0][1] == {
         "$filter": "SpatialDim eq 'PAK' or SpatialDim eq 'UGA'"
     }
@@ -99,6 +100,25 @@ def test_zero_from_unknown_introduction_status_stays_unverified(tmp_path: Path):
         source_url="https://ghoapi.azureedge.net/api/VACCINECOVERAGE_MENA_C",
         downloaded_at=datetime.fromisoformat("2026-12-23T00:00:00+00:00"),
         response_path="run/VACCINECOVERAGE_MENA_C_page-001.json",
+    )
+
+    assert record["coverage_pct"] is None
+    assert record["status"] == "unverified_zero"
+    assert "not introduced" in record["reason"]
+
+
+def test_yfv_zero_from_unknown_introduction_status_stays_unverified():
+    record = _normalize_source_row(
+        {
+            "SpatialDim": "UGA",
+            "TimeDim": 2021,
+            "IndicatorCode": "VACCINECOVERAGE_YFV",
+            "NumericValue": 0,
+        },
+        indicator_code="VACCINECOVERAGE_YFV",
+        source_url="https://ghoapi.azureedge.net/api/VACCINECOVERAGE_YFV",
+        downloaded_at=datetime.fromisoformat("2026-12-23T00:00:00+00:00"),
+        response_path="run/VACCINECOVERAGE_YFV_page-001.json",
     )
 
     assert record["coverage_pct"] is None

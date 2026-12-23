@@ -3,35 +3,49 @@
 ## Scope and API discovery
 
 The pipeline uses the public WHO Global Health Observatory OData API at
-`https://ghoapi.azureedge.net/api/`. Indicator discovery is restricted to
-catalog entries whose names explicitly identify them as WUENIC vaccine
-coverage. The live catalog query found the 11 indicators below. The country
-record ranges are from a live API audit on 2026-12-23; they are discovery
-evidence, not a promise that future API refreshes will have the same coverage.
-The API also returns zero values in several series and years (including all
-observed Uganda MENGA years); since it exposes no introduction-status field,
-the contract treats every zero as unverified unless introduction is confirmed
-separately.
+[`https://ghoapi.azureedge.net/api/`](https://ghoapi.azureedge.net/api/).
+The [WHO WUENIC documentation](https://www.who.int/teams/immunization-vaccines-and-biologicals/Immunization-data-and-decision-making/global-monitoring/immunization-coverage/who-unicef-estimates-of-national-immunization-coverage)
+lists the vaccine antigen series below. The table compares every listed series
+with the live GHO Indicator catalog and country records for Pakistan (`PAK`)
+and Uganda (`UGA`). GHO catalog titles do not always include the WUENIC label;
+the official WHO documentation establishes those series' WUENIC attribution.
+The GHO `ROTAC` endpoint is included as RotaC (dose 2 or 3 by national
+schedule), and `VACCINECOVERAGE_YFV` is included for Uganda and ranked as a
+single-dose vaccine. RCV1 and HepBB are excluded because no corresponding
+national vaccine-coverage endpoint was found in the GHO catalog; their absence
+is not interpreted as zero coverage.
 
-| Code | Indicator | Pakistan records | Uganda records |
-|---|---|---:|---:|
-| `MCV2` | Measles-containing-vaccine second-dose (MCV2), locally recommended age | 2000-2025 | 2000-2025 |
-| `PCV3` | Pneumococcal conjugate second or third-dose (PCVc), locally recommended age | 2008-2025 | 2008-2025 |
-| `WHS4_129` | Hib3 among 1-year-olds | 2000-2025 | 2000-2025 |
-| `WHS4_100` | DTP3 among 1-year-olds | 2000-2025 | 2000-2025 |
-| `WHS4_117` | HepB3 among 1-year-olds | 2000-2025 | 2000-2025 |
-| `WHS4_544` | Inactivated polio second or third-dose (IPVc), locally recommended age | 2021-2025 | 2021-2025 |
-| `WHS4_543` | BCG among 1-year-olds | 2000-2025 | 2000-2025 |
-| `WHS8_110` | MCV1 among 1-year-olds | 2000-2025 | 2000-2025 |
-| `VACCINECOVERAGE_IPV1` | IPV1 among 1-year-olds | 2015-2025 | 2015-2025 |
-| `VACCINECOVERAGE_MENA_C` | Meningococcal A conjugate (MENGA); target group absent from label | No records found | 2016-2025 |
-| `VACCINECOVERAGE_DTP1` | DTP1 among 1-year-olds | 2000-2025 | 2000-2025 |
+The country record ranges below are from a live API audit on 2026-12-23; they
+are discovery evidence, not a promise that future API refreshes will have the
+same coverage. The API also returns zero values in several series and years.
+Because it exposes no introduction-status field, all zeros remain unverified
+unless introduction is confirmed separately; they are never treated as 0%
+coverage in the ranking.
 
-The audit used GHO country codes `PAK` and `UGA`. “No records found” for
-Pakistan MENGA means the indicator exists in the global catalog but returned
-no country rows in this audit; it is not a zero-coverage estimate. Other GHO
-immunization indicators without a WUENIC label are not included, to avoid
-mixing potentially different estimate series.
+| WHO antigen/dose | GHO indicator code | Decision and reason | Pakistan records | Uganda records |
+|---|---|---|---:|---:|
+| BCG | `WHS4_543` | Included; trend/detail only | 2000–2025 | 2000–2025 |
+| DTP1 | `VACCINECOVERAGE_DTP1` | Included; first-dose trend only | 2000–2025 | 2000–2025 |
+| DTP3 | `WHS4_100` | Included; final dose; pentavalent group counted once | 2000–2025 | 2000–2025 |
+| IPV1 | `VACCINECOVERAGE_IPV1` | Included; first-dose trend only | 2015–2025 | 2015–2025 |
+| IPVc | `WHS4_544` | Included; final dose, local schedule flag retained | 2021–2025 | 2021–2025 |
+| MCV1 | `WHS8_110` | Included; first-dose trend only | 2000–2025 | 2000–2025 |
+| MCV2 | `MCV2` | Included; final dose, local recommended-age flag retained | 2000–2025 | 2000–2025 |
+| RCV1 | None found | Excluded; no corresponding GHO national coverage endpoint; not a zero | No endpoint | No endpoint |
+| HepB3 | `WHS4_117` | Included; pentavalent component, not separately gap-ranked after introduction | 2000–2025 | 2000–2025 |
+| HepBB | None found | Excluded; no corresponding GHO national coverage endpoint; not a zero | No endpoint | No endpoint |
+| Hib3 | `WHS4_129` | Included; pentavalent component, not separately gap-ranked after introduction | 2000–2025 | 2000–2025 |
+| PCVc | `PCV3` | Included; final dose, second/third-dose comparability flag retained | 2008–2025 | 2008–2025 |
+| RotaC | `ROTAC` | Included; final dose, second/third-dose schedule flag retained | 2006–2025 | 2006–2025 |
+| YFV | `VACCINECOVERAGE_YFV` | Included; single-dose ranking where usable; GHO has no introduction status | No records | 2000–2025 |
+| MengA | `VACCINECOVERAGE_MENA_C` | Included; target group absent from API label; zeros unverified | No records | 2016–2025 |
+
+GHO endpoint links: [`ROTAC`](https://ghoapi.azureedge.net/api/ROTAC),
+[`VACCINECOVERAGE_YFV`](https://ghoapi.azureedge.net/api/VACCINECOVERAGE_YFV),
+and [`Indicator`](https://ghoapi.azureedge.net/api/Indicator). YFV has 26
+Uganda rows; values are 0 for 2000–2021, then 4%, 39%, 65%, and 69% for
+2022–2025. The 22 zeros are unverified and carry no numeric coverage. Uganda
+MengA rows are also zero and unverified. Pakistan has no YFV or MengA rows.
 
 ## Comparability and duplicate-dose flags
 
@@ -43,6 +57,8 @@ or unspecified target group must not be directly compared with that group:
 | `MCV2` | Uses locally recommended age, unlike `MCV1` among 1-year-olds. Same measles series, different dose and target age. |
 | `PCV3` | “Second or third dose” and locally recommended age; dose and target age are not aligned to a fixed-dose, 1-year-old indicator. |
 | `WHS4_544` (IPVc) | “Second or third dose” and locally recommended age; do not compare directly with `IPV1` among 1-year-olds. |
+| `ROTAC` (RotaC) | WHO confirms it is WUENIC; the completed dose is dose 2 or 3 depending on national schedule, so it is not a fixed-dose comparison across countries. |
+| `VACCINECOVERAGE_YFV` (YFV) | WHO lists YFV for at-risk countries where vaccination is recommended. It is a single-dose vaccine; the GHO API has no introduction-status field, so its Uganda zeros are unverified and excluded from numeric comparisons. Pakistan has no source rows. |
 | `VACCINECOVERAGE_MENA_C` (MENGA) | Target group is not stated. Do not compare to the 1-year-old group. Its Uganda records are zero, but GHO provides no introduction-status field, so those zeros are unverified and must not be used as numeric coverage or gaps. |
 | `VACCINECOVERAGE_DTP1` and `WHS4_100` (DTP3) | Different doses in the same DTP series. Both are 1-year-old estimates, but flag as related dose metrics rather than independent vaccines. |
 | `WHS8_110` (MCV1) and `MCV2` | Different doses in the same measles series; MCV2 also has a different target age. |
@@ -55,10 +71,15 @@ silently convert them to comparable values.
 
 ## Dashboard dose and combination rules
 
-- Rank only final-dose indicators: DTP3, MCV2, and IPVc. DTP1, MCV1, and IPV1
-  are trend-only first-dose indicators so users can see dose drop-off. Do not
-  rank PCV3 as a final dose because the GHO label does not resolve whether it is
-  dose 2 or 3. Preserve the comparability flags above even for ranked measures.
+- Rank DTP3, MCV2, IPVc, PCVc (PCV3), and RotaC (ROTAC) as completed-series
+  indicators, and rank YFV as a single-dose indicator where a usable estimate
+  exists. PCV3's “second or third dose” and locally recommended-age
+  comparability flag remains visible when ranked, as does IPVc's flag. RotaC is
+  dose 2 or 3 depending on national schedule, as WHO's WUENIC documentation
+  specifies. Missing and not-introduced values never rank as 0%; zero values
+  without introduction evidence remain unverified and non-numeric. DTP1, MCV1,
+  and IPV1 remain trend-only first-dose indicators so users can see dose
+  drop-off.
 - WHO describes the pentavalent vaccine as DTP-Hib-HepB and says it protects
   against diphtheria, tetanus, pertussis, Hib, and hepatitis B in one injection
   ([WHO, Tetanus](https://www.who.int/teams/immunization-vaccines-and-biologicals/diseases/tetanus)).

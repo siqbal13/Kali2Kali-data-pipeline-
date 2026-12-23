@@ -1,8 +1,8 @@
 # Kali2Kali vaccine data pipeline
 
-Milestone 1 defines the WHO GHO WUENIC source contract for national vaccine
-coverage in Pakistan and Uganda. The indicator catalog, comparability notes,
-and normalized-value rules are documented in
+The pipeline uses WHO GHO WUENIC national vaccine coverage estimates for
+Pakistan and Uganda, including RotaC and Uganda's YFV series. The indicator
+audit, comparability notes, and normalized-value rules are documented in
 [docs/source-contract.md](docs/source-contract.md).
 
 ## Milestone 2: download and load
@@ -59,6 +59,27 @@ PYTHONPATH=src python3 -m pytest -q
 
 The test fixtures are small, synthetic WHO GHO-shaped examples and are kept in
 `tests/fixtures/`; they are not downloaded source data.
+
+## Milestone 4: local dashboard
+
+Install the dashboard packages into the same ignored project virtual
+environment:
+
+```sh
+.venv/bin/python -m pip install -r requirements-dashboard.txt
+```
+
+With the project's PostgreSQL container running and dbt models built, open the
+dashboard locally:
+
+```sh
+PYTHONPATH=src .venv/bin/streamlit run app.py --server.address 127.0.0.1
+```
+
+Streamlit prints a local URL (normally `http://localhost:8501`) and opens it in
+your browser. The app shows national-estimate gaps first, followed by dose
+trends and a separate list of excluded, missing, or unverified estimates.
+Missing and unverified values are never displayed as 0%.
 
 ## Milestone 3: dbt models and quality checks
 

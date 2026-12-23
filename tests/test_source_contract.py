@@ -33,7 +33,7 @@ def normalize(row, introduction_status=IntroductionStatus.UNKNOWN):
     )
 
 
-def test_catalog_contains_the_11_wuenic_coverage_indicators():
+def test_catalog_contains_the_13_configured_wuenic_coverage_indicators():
     assert [indicator.code for indicator in WUENIC_INDICATORS] == [
         "MCV2",
         "PCV3",
@@ -46,7 +46,27 @@ def test_catalog_contains_the_11_wuenic_coverage_indicators():
         "VACCINECOVERAGE_IPV1",
         "VACCINECOVERAGE_MENA_C",
         "VACCINECOVERAGE_DTP1",
+        "ROTAC",
+        "VACCINECOVERAGE_YFV",
     ]
+
+
+def test_rotac_is_documented_as_wuenic_with_schedule_dependent_dose():
+    rotac = INDICATOR_BY_CODE["ROTAC"]
+
+    assert "(WUENIC)" in rotac.name
+    assert rotac.dose == "second or third dose (RotaC)"
+    assert rotac.target_group == "children aged 1 year"
+    assert "dose 2 or 3 depending on the national schedule" in rotac.comparability_note
+
+
+def test_yfv_is_a_single_dose_wuenic_indicator():
+    yfv = INDICATOR_BY_CODE["VACCINECOVERAGE_YFV"]
+
+    assert "(WUENIC)" in yfv.name
+    assert yfv.dose == "single dose (YFV)"
+    assert yfv.target_group == "children aged 1 year"
+    assert "zeros are unverified" in yfv.comparability_note
 
 
 def test_catalog_marks_target_group_mismatches_and_related_doses():
@@ -63,13 +83,22 @@ def test_catalog_marks_target_group_mismatches_and_related_doses():
 
 
 def test_dashboard_rank_and_trend_dose_contract():
-    assert FINAL_DOSE_RANK_CODES == ("WHS4_100", "MCV2", "WHS4_544")
+    assert FINAL_DOSE_RANK_CODES == (
+        "WHS4_100",
+        "MCV2",
+        "WHS4_544",
+        "PCV3",
+        "ROTAC",
+        "VACCINECOVERAGE_YFV",
+    )
     assert FIRST_DOSE_TREND_ONLY_CODES == (
         "VACCINECOVERAGE_DTP1",
         "WHS8_110",
         "VACCINECOVERAGE_IPV1",
     )
     assert not set(FIRST_DOSE_TREND_ONLY_CODES) & set(FINAL_DOSE_RANK_CODES)
+    assert not INDICATOR_BY_CODE["PCV3"].comparable_to_one_year_old_indicators
+    assert INDICATOR_BY_CODE["ROTAC"].comparable_to_one_year_old_indicators
 
 
 def test_country_pentavalent_doses_rank_once_using_dtp3():
