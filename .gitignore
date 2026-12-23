@@ -1,0 +1,37 @@
+# Credentials and local configuration
+.env
+.env.*
+*.secret
+*.pem
+*.key
+*.p12
+*.pfx
+*.token
+*.credentials
+credentials.json
+credentials.*
+.pgpass
+credentials/
+secrets/
+*service-account*.json
+.aws/
+.config/gcloud/
+
+# Downloaded and generated data
+data/
+*.db
+*.sqlite
+
+# Local database and tool state
+postgres-data/
+.postgres-data/
+.dbt/
+target/
+logs/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/

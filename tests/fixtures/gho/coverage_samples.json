@@ -1,0 +1,30 @@
+[
+  {
+    "SpatialDim": "PAK",
+    "TimeDim": 2025,
+    "IndicatorCode": "WHS4_100",
+    "Value": "86",
+    "NumericValue": 86.0
+  },
+  {
+    "SpatialDim": "UGA",
+    "TimeDim": 2025,
+    "IndicatorCode": "VACCINECOVERAGE_MENA_C",
+    "Value": "0",
+    "NumericValue": 0.0
+  },
+  {
+    "SpatialDim": "PAK",
+    "TimeDim": 2025,
+    "IndicatorCode": "WHS4_543",
+    "Value": null,
+    "NumericValue": null
+  },
+  {
+    "SpatialDim": "UGA",
+    "TimeDim": 2010,
+    "IndicatorCode": "PCV3",
+    "Value": "0",
+    "NumericValue": 0.0
+  }
+]
