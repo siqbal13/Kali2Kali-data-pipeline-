@@ -1,0 +1,42 @@
+services:
+  airflow:
+    build:
+      context: .
+      dockerfile: airflow/Dockerfile
+    image: k2kali-airflow:local
+    container_name: k2kali-airflow-local
+    user: "${AIRFLOW_UID:-50000}:0"
+    restart: unless-stopped
+    command: standalone
+    environment:
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "False"
+      AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: sqlite:////opt/airflow/airflow.db
+      AIRFLOW__WEBSERVER__WEB_SERVER_PORT: "8080"
+      AIRFLOW_HOME: /opt/airflow
+      K2KALI_DB_HOST: host.docker.internal
+      K2KALI_PROJECT_ROOT: /opt/k2kali
+      PYTHONPATH: /opt/k2kali/src
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - k2kali-airflow-data:/opt/airflow
+      - ./airflow/dags:/opt/airflow/dags:ro
+      - ./.env:/opt/k2kali/.env:ro
+      - ./data:/opt/k2kali/data
+      - ./dbt:/opt/k2kali/dbt
+      - ./profiles/profiles.yml:/opt/k2kali/profiles/profiles.yml:ro
+      - ./scripts:/opt/k2kali/scripts:ro
+      - ./src:/opt/k2kali/src:ro
+    networks:
+      - k2kali-airflow-network
+
+volumes:
+  k2kali-airflow-data:
+    name: k2kali-airflow-data
+
+networks:
+  k2kali-airflow-network:
+    name: k2kali-airflow-network
+    driver: bridge

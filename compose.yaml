@@ -1,0 +1,18 @@
+services:
+  postgres:
+    image: postgres:14.11
+    container_name: k2kali-postgres
+    env_file:
+      - .env
+    ports:
+      - "127.0.0.1:${K2KALI_DB_PORT:-5433}:5432"
+    volumes:
+      - k2kali-postgres-data:/var/lib/postgresql/data
+    labels:
+      com.siqbal13.kali2kali.project: vaccine-data-pipeline
+      com.siqbal13.kali2kali.service: postgres
+
+volumes:
+  k2kali-postgres-data:
+    external: true
+    name: k2kali-postgres-data

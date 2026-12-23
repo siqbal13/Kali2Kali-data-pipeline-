@@ -1,0 +1,88 @@
+version: 2
+
+models:
+  - name: stg_wuenic_observations
+    description: Cleanly typed view of every loaded source row, including nonnumeric statuses.
+    columns:
+      - name: record_key
+        data_tests:
+          - not_null
+          - unique
+
+  - name: accepted_estimates
+    description: Numeric estimates with valid identity, provenance, and 0-100 coverage.
+    columns:
+      - name: record_key
+        data_tests:
+          - not_null
+          - unique
+      - name: country_code
+        data_tests:
+          - not_null
+      - name: year
+        data_tests:
+          - not_null
+      - name: indicator_code
+        data_tests:
+          - not_null
+      - name: coverage_pct
+        data_tests:
+          - not_null
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["available"]
+      - name: source_url
+        data_tests:
+          - not_null
+      - name: downloaded_at
+        data_tests:
+          - not_null
+
+  - name: estimate_reconciliation
+    description: Every source record assigned to exactly one disposition.
+    columns:
+      - name: record_key
+        data_tests:
+          - not_null
+          - unique
+      - name: disposition
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["accepted", "quarantined", "other"]
+
+  - name: quarantined_estimates
+    description: Invalid loaded source rows with a machine-readable quarantine reason.
+    columns:
+      - name: record_key
+        data_tests:
+          - not_null
+      - name: quarantine_reason
+        data_tests:
+          - not_null
+
+  - name: other_estimates
+    description: Valid nonnumeric statuses kept out of accepted coverage estimates.
+    columns:
+      - name: record_key
+        data_tests:
+          - not_null
+          - unique
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["missing", "not_introduced", "unverified_zero"]
+
+  - name: quarantined_fixture_rows
+    description: Intentionally bad, synthetic rows in a separate test-only schema.
+    columns:
+      - name: fixture_id
+        data_tests:
+          - not_null
+          - unique
+      - name: quarantine_reason
+        data_tests:
+          - not_null
