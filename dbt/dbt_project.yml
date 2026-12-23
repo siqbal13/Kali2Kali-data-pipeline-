@@ -1,0 +1,35 @@
+name: k2kali
+version: 1.0.0
+config-version: 2
+profile: k2kali
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  k2kali:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table
+    test_fixtures:
+      +schema: test_fixtures
+      +materialized: table
+
+seeds:
+  k2kali:
+    +schema: test_fixtures
+    bad_wuenic_rows:
+      +column_types:
+        fixture_id: text
+        country_code: text
+        year: integer
+        indicator_code: text
+        coverage_pct: numeric
+        status: text
+        reason: text
+        source_url: text
+        downloaded_at: timestamptz

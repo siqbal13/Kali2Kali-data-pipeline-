@@ -26,6 +26,8 @@ data/
 postgres-data/
 .postgres-data/
 .dbt/
+dbt_packages/
+profiles/.user.yml
 target/
 logs/
 

@@ -59,3 +59,34 @@ PYTHONPATH=src python3 -m pytest -q
 
 The test fixtures are small, synthetic WHO GHO-shaped examples and are kept in
 `tests/fixtures/`; they are not downloaded source data.
+
+## Milestone 3: dbt models and quality checks
+
+Install dbt into this project's ignored virtual environment, not into the
+system Python:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-dbt.txt
+```
+
+The dbt wrapper reads the local, ignored `.env` file and uses the existing
+`k2kali-postgres` database. It does not expose credentials in tracked profile
+configuration:
+
+```sh
+python3 scripts/dbt.py debug
+python3 scripts/dbt.py build
+python3 scripts/dbt.py test
+```
+
+`build` loads the synthetic bad-row seed into a dedicated test schema, builds
+the models, and runs tests. `test` reruns the tests after a successful build.
+The source table and real estimates are not modified by the seed. See
+[docs/dbt-models.md](docs/dbt-models.md) for what each model does and how to
+inspect the quarantine results.
+
+`compose.yaml` describes the project-owned PostgreSQL service and external
+project volume. The current database container was started by milestone 2, so
+this milestone validates the Compose configuration but does not run
+`docker compose up` or replace the running container.

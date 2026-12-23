@@ -1,0 +1,19 @@
+version: 2
+
+sources:
+  - name: k2kali_raw
+    schema: public
+    tables:
+      - name: gho_wuenic_observations
+        description: Original WHO GHO observations with normalized fields and provenance.
+        columns:
+          - name: record_key
+            data_tests:
+              - not_null
+              - unique
+          - name: source_url
+            data_tests:
+              - not_null
+          - name: downloaded_at
+            data_tests:
+              - not_null
