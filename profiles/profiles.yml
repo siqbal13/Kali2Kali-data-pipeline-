@@ -3,7 +3,7 @@ k2kali:
   outputs:
     local:
       type: postgres
-      host: 127.0.0.1
+      host: "{{ env_var('K2KALI_DB_HOST', '127.0.0.1') }}"
       port: "{{ env_var('K2KALI_DB_PORT') | int }}"
       user: "{{ env_var('POSTGRES_USER') }}"
       password: "{{ env_var('POSTGRES_PASSWORD') }}"

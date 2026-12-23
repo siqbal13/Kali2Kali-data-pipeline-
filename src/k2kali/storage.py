@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from contextlib import closing
 from typing import Any, Iterable
 
@@ -69,7 +70,10 @@ def make_record_key(
 
 def connect(settings: dict[str, str]):
     return psycopg2.connect(
-        host="127.0.0.1",
+        host=os.environ.get(
+            "K2KALI_DB_HOST",
+            settings.get("K2KALI_DB_HOST", "127.0.0.1"),
+        ),
         port=int(settings["K2KALI_DB_PORT"]),
         dbname=settings["POSTGRES_DB"],
         user=settings["POSTGRES_USER"],

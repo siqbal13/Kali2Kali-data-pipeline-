@@ -111,3 +111,55 @@ inspect the quarantine results.
 project volume. The current database container was started by milestone 2, so
 this milestone validates the Compose configuration but does not run
 `docker compose up` or replace the running container.
+
+## Milestone 5: local Airflow orchestration
+
+Airflow runs in its own container, named volume, and network. It reuses the
+existing ingestion and dbt scripts in this order: ingest, load, dbt build, and
+quality checks. It connects to the existing PostgreSQL service through
+`host.docker.internal`; it does not attach to or change that database container.
+The Airflow container mounts `.env` read-only and writes downloaded responses
+to the existing ignored `data/raw/` directory.
+
+Start Airflow from the repository root. Passing your local user ID lets the
+container write downloaded files to the project directory:
+
+```sh
+AIRFLOW_UID="$(id -u)" docker compose -f compose.airflow.yaml -p k2kali-airflow up -d --build
+```
+
+Open [http://localhost:8080](http://localhost:8080). Airflow's generated local
+admin password is printed in its startup logs:
+
+```sh
+docker compose -f compose.airflow.yaml -p k2kali-airflow logs airflow
+```
+
+Trigger the `k2kali_wuenic_pipeline` DAG from the Airflow UI, or from the
+terminal:
+
+```sh
+docker exec k2kali-airflow-local airflow dags trigger k2kali_wuenic_pipeline
+```
+
+To verify safe failure handling, trigger a run with
+`test_fail_before_ingest` set to `true`. It fails before requesting data or
+writing files/database rows; the downstream tasks must not run:
+
+```sh
+docker exec k2kali-airflow-local airflow dags trigger \
+  --conf '{"test_fail_before_ingest": true}' \
+  k2kali_wuenic_pipeline
+```
+
+Each task has zero retries, and downstream tasks require all upstream tasks to
+succeed. Re-running a successful DAG run is safe: loading upserts by the
+existing record key, and the DAG checks that the database has no duplicate
+keys.
+
+Stop only this project's Airflow service without removing its container,
+volume, network, or the PostgreSQL resources:
+
+```sh
+docker compose -f compose.airflow.yaml -p k2kali-airflow stop
+```
