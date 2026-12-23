@@ -1,11 +1,57 @@
 # Kali2Kali vaccine data pipeline
 
 Milestone 1 defines the WHO GHO WUENIC source contract for national vaccine
-coverage in Pakistan and Uganda. The indicator catalog, live discovery results,
-comparability notes, and normalized-value rules are documented in
+coverage in Pakistan and Uganda. The indicator catalog, comparability notes,
+and normalized-value rules are documented in
 [docs/source-contract.md](docs/source-contract.md).
 
-Run the milestone 1 tests from the repository root:
+## Milestone 2: download and load
+
+Install the local Python dependencies:
+
+```sh
+python3 -m pip install -r requirements.txt
+```
+
+Start the project's own PostgreSQL container and volume. The launcher binds to
+localhost on port 5432 when available, otherwise it selects the next free port.
+It uses the names `k2kali-postgres` and `k2kali-postgres-data` and does not
+modify other containers or volumes. It writes credentials to the ignored,
+owner-readable `.env` file.
+
+```sh
+PYTHONPATH=src python3 -m k2kali.ingestion start-db
+```
+
+Download the original WHO API responses for the contract's indicators and
+countries, then load the saved run:
+
+```sh
+PYTHONPATH=src python3 -m k2kali.ingestion download
+PYTHONPATH=src python3 -m k2kali.ingestion load data/raw/<run-id>
+```
+
+The download command prints the actual run directory. Each run stores raw JSON
+pages and a provenance manifest under ignored `data/raw/`. Records carry the
+source URL and local download timestamp. Unknown-introduction zeros remain
+`unverified_zero` with no numeric coverage; invalid rows are stored with an
+`invalid` status and reason.
+
+### Verify an idempotent load
+
+Run the same load command twice with the same run directory, then check status:
+
+```sh
+PYTHONPATH=src python3 -m k2kali.ingestion load data/raw/<run-id>
+PYTHONPATH=src python3 -m k2kali.ingestion load data/raw/<run-id>
+PYTHONPATH=src python3 -m k2kali.ingestion status
+```
+
+Both load outputs should report the same database row count and `duplicate
+keys: 0`. The table's primary key is the country/year/indicator identity, so
+reloading updates existing records instead of adding duplicates.
+
+Run the tests from the repository root with:
 
 ```sh
 PYTHONPATH=src python3 -m pytest -q
