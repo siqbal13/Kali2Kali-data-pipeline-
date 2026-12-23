@@ -11,8 +11,6 @@ shows a dated WHO data snapshot, not live data.
 
 > **National estimates, not patient records or clinical advice.**
 
-Built with GitHub Copilot. I defined the requirements, reviewed each milestone
-and verified the results.
 
 ## Screenshots
 
