@@ -1,6 +1,13 @@
-"""Local Streamlit dashboard for national WHO/UNICEF vaccine coverage estimates."""
+"""Streamlit dashboard for national WHO/UNICEF vaccine coverage estimates."""
 
+import os
+import sys
 from contextlib import closing
+from pathlib import Path
+
+SOURCE_ROOT = str(Path(__file__).resolve().parent / "src")
+if SOURCE_ROOT not in sys.path:
+    sys.path.insert(0, SOURCE_ROOT)
 
 import altair as alt
 import pandas as pd
@@ -24,6 +31,7 @@ from k2kali.source_contract import (
     COUNTRY_CODES,
     INDICATOR_BY_CODE,
 )
+from k2kali.snapshot import load_snapshot
 from k2kali.storage import connect
 
 
@@ -212,7 +220,7 @@ def _show_readable_table(frame: pd.DataFrame) -> None:
             },
         ]
     )
-    st.table(wrapped, width="stretch")
+    st.table(wrapped)
 
 
 def _trend_note(series_name: str, codes: tuple[str, ...]) -> str:
@@ -283,7 +291,7 @@ def _show_trend(
         .configure_legend(labelColor="#4A4A4A", titleColor="#3B3B3B")
         .properties(height=340)
     )
-    st.altair_chart(chart, width="stretch")
+    st.altair_chart(chart)
     st.caption(
         "Breaks in a line mean no usable numeric estimate for that year; they "
         "are not zero values."
@@ -293,12 +301,31 @@ def _show_trend(
 
 st.title("National vaccine coverage estimates")
 st.info("National estimates, not patient records or clinical advice.")
+if os.environ.get("K2KALI_ENABLE_LOCAL_DATABASE") == "1":
+    data_source = st.radio(
+        "Data source",
+        ("Public WHO snapshot", "Local PostgreSQL"),
+        horizontal=True,
+    )
+else:
+    data_source = "Public WHO snapshot"
+
+snapshot = None
+if data_source == "Public WHO snapshot":
+    snapshot = load_snapshot()
+    st.caption(
+        f"Source: [{snapshot.source}]({snapshot.source_url}) · "
+        f"Snapshot date: {snapshot.snapshot_date.isoformat()}"
+    )
+else:
+    st.caption("Source: WHO GHO estimates stored in the local PostgreSQL database.")
+
 with st.expander("About the data", expanded=False):
     st.markdown(
         """
         **Source:** WHO Global Health Observatory (GHO) national coverage
-        estimates for Pakistan and Uganda. Source URLs and download dates are
-        retained with the local records.
+        estimates for Pakistan and Uganda. The snapshot source and date appear
+        above; local database records also retain source URLs and download dates.
 
         **WUENIC and RotaC:** [WHO's WUENIC documentation](https://www.who.int/teams/immunization-vaccines-and-biologicals/Immunization-data-and-decision-making/global-monitoring/immunization-coverage/who-unicef-estimates-of-national-immunization-coverage)
         lists rotavirus completed-dose estimates (RotaC), defined as dose 2 or
@@ -314,24 +341,6 @@ with st.expander("About the data", expanded=False):
         """
     )
 
-try:
-    settings = read_settings()
-    with closing(connect(settings)) as connection:
-        with connection.cursor() as cursor:
-            cursor.execute("SELECT 1 FROM analytics.estimate_reconciliation LIMIT 1")
-except FileNotFoundError as exc:
-    st.error(f"Local database credentials are unavailable: {exc}")
-    st.stop()
-except psycopg2.errors.UndefinedTable:
-    st.error(
-        "The dbt models are not built yet. Run `python3 scripts/dbt.py build` "
-        "from the repository root, then reload this page."
-    )
-    st.stop()
-except psycopg2.Error as exc:
-    st.error(f"Could not connect to the local project database: {exc}")
-    st.stop()
-
 country_names = [COUNTRY_NAMES[code] for code in COUNTRY_CODES]
 with st.container(border=True):
     country_col, year_col, target_col = st.columns([1.2, 1, 1.2])
@@ -341,11 +350,33 @@ with st.container(border=True):
         name: code for code, name in COUNTRY_NAMES.items()
     }[selected_country_name]
 
-    try:
-        country_records = load_country_records(selected_country)
-    except psycopg2.Error as exc:
-        st.error(f"Could not read national estimates from PostgreSQL: {exc}")
-        st.stop()
+    if snapshot is not None:
+        country_records = [
+            record
+            for record in snapshot.records
+            if record["country_code"] == selected_country
+        ]
+    else:
+        try:
+            country_records = load_country_records(selected_country)
+        except (OSError, ValueError):
+            st.error(
+                "Local database settings are unavailable or invalid. "
+                "Check the local database configuration."
+            )
+            st.stop()
+        except psycopg2.errors.UndefinedTable:
+            st.error(
+                "The local analytics models are not built yet. Build the dbt "
+                "models from the repository root, then reload this page."
+            )
+            st.stop()
+        except psycopg2.Error:
+            st.error(
+                "Could not read national estimates from PostgreSQL. "
+                "Check that the local database is running and accessible."
+            )
+            st.stop()
 
     years = available_years(country_records, selected_country)
     default_year = latest_eligible_year(country_records, selected_country)
