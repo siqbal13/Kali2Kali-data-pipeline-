@@ -1,9 +1,10 @@
 # Kali2Kali vaccine data pipeline
 
-Kali2Kali is a local data pipeline and dashboard for exploring WHO/UNICEF
-WUENIC national immunization coverage estimates for Pakistan and Uganda. It
-turns public API responses into traceable, quality-checked country/year/vaccine
-records, then highlights coverage gaps and trends.
+Kali2Kali is a data pipeline and dashboard for exploring WHO/UNICEF WUENIC
+national immunization coverage estimates for Pakistan and Uganda. The local
+pipeline turns public API responses into traceable, quality-checked
+country/year/vaccine records; the dashboard highlights coverage gaps and trends
+from either the public snapshot or local PostgreSQL.
 
 > **National estimates, not patient records or clinical advice.**
 
@@ -30,6 +31,7 @@ flowchart LR
     LOAD --> PG[(Local PostgreSQL)]
     PG --> DBT[dbt models and tests]
     DBT --> DASH[Local Streamlit dashboard]
+    SNAP[(Public WHO snapshot)] --> DASH
 
     AF[Local Airflow DAG] -. orchestrates .-> ING
     AF -. orchestrates .-> LOAD
@@ -50,7 +52,7 @@ run step by step without Airflow.
 | Ingestion and tests | Python, `requests`, `psycopg2`, `pytest` |
 | Storage | PostgreSQL 14.11 in a project-owned Docker container |
 | Modeling and quality | dbt Core 1.11.17, dbt-postgres 1.11.0 |
-| Dashboard | Streamlit 1.69, pandas, Altair |
+| Dashboard | Streamlit 1.69, pandas, Altair; checked-in WHO snapshot or local PostgreSQL |
 | Orchestration | Apache Airflow 2.10.5 in a separate local Docker container |
 | Local infrastructure | Docker Compose |
 
@@ -59,6 +61,9 @@ run step by step without Airflow.
 - **Traceable source data:** each download saves the original API responses
   under `data/raw/` with a provenance manifest. Normalized records retain the
   source URL and local download timestamp.
+- **Hosted dashboard snapshot:** `data/wuenic_snapshot.json` is the only
+  checked-in production data export. Raw API downloads and credentials remain
+  ignored by Git.
 - **Duplicate-free reruns:** records use a stable key and PostgreSQL upserts.
   Loading the same raw run again updates existing records instead of adding
   duplicate observations.
@@ -104,14 +109,13 @@ The virtual environment stays inside the project and is ignored by Git:
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python -m pip install -r requirements-dbt.txt
-.venv/bin/python -m pip install -r requirements-dashboard.txt
 ```
 
 ### 2. Start the project database and load data
 
 The database launcher uses project-specific Docker names, chooses an available
 local PostgreSQL port, and writes credentials to the ignored `.env` file.
-Do not commit `.env` or downloaded data.
+Do not commit `.env` or raw downloaded data.
 
 ```sh
 PYTHONPATH=src .venv/bin/python -m k2kali.ingestion start-db
@@ -149,8 +153,6 @@ replaced by the fixture. The models and reconciliation are described in
 
 ### 4. Open the dashboard
 
-With PostgreSQL running and dbt models built:
-
 ```sh
 PYTHONPATH=src .venv/bin/streamlit run app.py --server.address 127.0.0.1
 ```
@@ -158,6 +160,18 @@ PYTHONPATH=src .venv/bin/streamlit run app.py --server.address 127.0.0.1
 Open the local URL printed by Streamlit (normally
 `http://localhost:8501`). The dashboard presents a country and year view,
 gaps below a configurable target, trends, and excluded or unverified records.
+The public snapshot works immediately; select local PostgreSQL only after the
+database is running and dbt models are built.
+
+### Streamlit Community Cloud
+
+Deploy `app.py` from this repository in Streamlit Community Cloud. The app
+defaults to the checked-in `data/wuenic_snapshot.json`, a compact export of
+public WHO GHO national estimates for Pakistan and Uganda. The page displays
+the source and snapshot date. The hosted app needs no database, credentials,
+or Streamlit secrets; the local PostgreSQL option remains available when
+running locally. `requirements.txt` includes the dashboard dependencies used
+by the hosted app.
 
 ### 5. Run the pipeline with Airflow (optional)
 
