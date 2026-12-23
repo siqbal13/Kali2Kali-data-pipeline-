@@ -151,6 +151,21 @@ the analytics models, and runs their tests. The real source table is not
 replaced by the fixture. The models and reconciliation are described in
 [docs/dbt-models.md](docs/dbt-models.md).
 
+### Refresh the hosted snapshot
+
+After completing the download and load steps in section 2, rebuild the dbt
+models above, then export the hosted dashboard data from
+`analytics.estimate_reconciliation`:
+
+```sh
+PYTHONPATH=src .venv/bin/python -m k2kali.snapshot_export
+```
+
+The command replaces only `data/wuenic_snapshot.json`, writes it atomically,
+and refuses to replace it if the built model has no estimates for either
+configured country. Review the snapshot diff before committing it; raw
+downloads under `data/raw/` remain ignored.
+
 ### 4. Open the dashboard
 
 ```sh

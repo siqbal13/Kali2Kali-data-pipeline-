@@ -11,6 +11,8 @@ from urllib.parse import urlparse
 
 
 SNAPSHOT_PATH = Path(__file__).resolve().parents[2] / "data" / "wuenic_snapshot.json"
+SNAPSHOT_SOURCE = "WHO Global Health Observatory (GHO) API"
+SNAPSHOT_SOURCE_URL = "https://ghoapi.azureedge.net/api/"
 
 
 @dataclass(frozen=True)
