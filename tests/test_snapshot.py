@@ -84,20 +84,35 @@ def test_dashboard_hides_local_mode_until_opted_in_and_sanitizes_errors(monkeypa
     )
     assert all(settings_path not in item.value for item in app.error)
 
-    monkeypatch.setattr(
-        docker_db,
-        "read_settings",
-        lambda: {
+    def missing_analytics_table(*args, **kwargs):
+        raise psycopg2.errors.UndefinedTable(
+            f'relation "{settings_path}/analytics.estimate_reconciliation" does not exist'
+        )
+
+    def configured_settings():
+        return {
             "K2KALI_DB_PORT": "5432",
             "POSTGRES_DB": "k2kali",
             "POSTGRES_USER": "k2kali",
             "POSTGRES_PASSWORD": "test",
-        },
+        }
+
+    monkeypatch.setattr(docker_db, "read_settings", configured_settings)
+    monkeypatch.setattr(storage, "connect", missing_analytics_table)
+    app.run()
+
+    assert not app.exception
+    assert any(
+        item.value == "The local analytics models are not built yet. Build the dbt "
+        "models from the repository root, then reload this page."
+        for item in app.error
     )
+    assert all(settings_path not in item.value for item in app.error)
 
     def database_error(*args, **kwargs):
         raise psycopg2.OperationalError(f"database failure at {settings_path}")
 
+    monkeypatch.setattr(docker_db, "read_settings", configured_settings)
     monkeypatch.setattr(storage, "connect", database_error)
     app.run()
 

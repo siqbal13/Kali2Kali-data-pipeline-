@@ -367,8 +367,8 @@ with st.container(border=True):
             st.stop()
         except psycopg2.errors.UndefinedTable:
             st.error(
-                "The dbt models are not built yet. Run `python3 scripts/dbt.py build` "
-                "from the repository root, then reload this page."
+                "The local analytics models are not built yet. Build the dbt "
+                "models from the repository root, then reload this page."
             )
             st.stop()
         except psycopg2.Error:
