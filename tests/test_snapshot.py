@@ -3,6 +3,7 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+import psycopg2
 from streamlit.testing.v1 import AppTest
 
 from k2kali import docker_db, storage
@@ -45,13 +46,16 @@ def test_snapshot_rejects_records_without_required_dashboard_fields(tmp_path):
         load_snapshot(path)
 
 
-def test_dashboard_defaults_to_snapshot_when_local_database_is_unavailable(monkeypatch):
+def test_dashboard_hides_local_mode_until_opted_in_and_sanitizes_errors(monkeypatch):
+    settings_path = "/private/settings/.env"
+
     def missing_settings():
-        raise FileNotFoundError("no local database credentials")
+        raise FileNotFoundError(f"{settings_path} is missing")
 
     def unexpected_connection(*args, **kwargs):
         raise AssertionError("snapshot mode must not connect to PostgreSQL")
 
+    monkeypatch.delenv("K2KALI_ENABLE_LOCAL_DATABASE", raising=False)
     monkeypatch.setattr(docker_db, "read_settings", missing_settings)
     monkeypatch.setattr(storage, "connect", unexpected_connection)
     app_path = Path(__file__).resolve().parents[1] / "app.py"
@@ -59,14 +63,48 @@ def test_dashboard_defaults_to_snapshot_when_local_database_is_unavailable(monke
     app = AppTest.from_file(str(app_path)).run()
 
     assert not app.exception
-    assert app.radio[0].value == "Public WHO snapshot"
+    assert len(app.radio) == 0
     expected_date = load_snapshot().snapshot_date.isoformat()
     assert any(f"Snapshot date: {expected_date}" in item.value for item in app.caption)
+
+    monkeypatch.setenv("K2KALI_ENABLE_LOCAL_DATABASE", "1")
+    app = AppTest.from_file(str(app_path)).run()
+
+    assert not app.exception
+    assert len(app.radio) == 1
+    assert app.radio[0].value == "Public WHO snapshot"
 
     app.radio[0].set_value("Local PostgreSQL").run()
 
     assert not app.exception
     assert any(
-        "Local database credentials are unavailable" in item.value
+        item.value == "Local database settings are unavailable or invalid. "
+        "Check the local database configuration."
         for item in app.error
     )
+    assert all(settings_path not in item.value for item in app.error)
+
+    monkeypatch.setattr(
+        docker_db,
+        "read_settings",
+        lambda: {
+            "K2KALI_DB_PORT": "5432",
+            "POSTGRES_DB": "k2kali",
+            "POSTGRES_USER": "k2kali",
+            "POSTGRES_PASSWORD": "test",
+        },
+    )
+
+    def database_error(*args, **kwargs):
+        raise psycopg2.OperationalError(f"database failure at {settings_path}")
+
+    monkeypatch.setattr(storage, "connect", database_error)
+    app.run()
+
+    assert not app.exception
+    assert any(
+        item.value == "Could not read national estimates from PostgreSQL. "
+        "Check that the local database is running and accessible."
+        for item in app.error
+    )
+    assert all(settings_path not in item.value for item in app.error)

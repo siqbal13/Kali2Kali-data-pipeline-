@@ -1,5 +1,6 @@
 """Streamlit dashboard for national WHO/UNICEF vaccine coverage estimates."""
 
+import os
 import sys
 from contextlib import closing
 from pathlib import Path
@@ -300,11 +301,15 @@ def _show_trend(
 
 st.title("National vaccine coverage estimates")
 st.info("National estimates, not patient records or clinical advice.")
-data_source = st.radio(
-    "Data source",
-    ("Public WHO snapshot", "Local PostgreSQL"),
-    horizontal=True,
-)
+if os.environ.get("K2KALI_ENABLE_LOCAL_DATABASE") == "1":
+    data_source = st.radio(
+        "Data source",
+        ("Public WHO snapshot", "Local PostgreSQL"),
+        horizontal=True,
+    )
+else:
+    data_source = "Public WHO snapshot"
+
 snapshot = None
 if data_source == "Public WHO snapshot":
     snapshot = load_snapshot()
@@ -354,8 +359,11 @@ with st.container(border=True):
     else:
         try:
             country_records = load_country_records(selected_country)
-        except FileNotFoundError as exc:
-            st.error(f"Local database credentials are unavailable: {exc}")
+        except (OSError, ValueError):
+            st.error(
+                "Local database settings are unavailable or invalid. "
+                "Check the local database configuration."
+            )
             st.stop()
         except psycopg2.errors.UndefinedTable:
             st.error(
@@ -363,8 +371,11 @@ with st.container(border=True):
                 "from the repository root, then reload this page."
             )
             st.stop()
-        except psycopg2.Error as exc:
-            st.error(f"Could not read national estimates from PostgreSQL: {exc}")
+        except psycopg2.Error:
+            st.error(
+                "Could not read national estimates from PostgreSQL. "
+                "Check that the local database is running and accessible."
+            )
             st.stop()
 
     years = available_years(country_records, selected_country)

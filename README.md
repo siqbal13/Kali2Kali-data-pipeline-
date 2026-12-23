@@ -168,15 +168,23 @@ downloads under `data/raw/` remain ignored.
 
 ### 4. Open the dashboard
 
+The dashboard defaults to the public snapshot and hides the data-source
+selector. To expose **Local PostgreSQL** mode for a local run, set
+`K2KALI_ENABLE_LOCAL_DATABASE=1`:
+
 ```sh
 PYTHONPATH=src .venv/bin/streamlit run app.py --server.address 127.0.0.1
+```
+
+```sh
+K2KALI_ENABLE_LOCAL_DATABASE=1 PYTHONPATH=src .venv/bin/streamlit run app.py --server.address 127.0.0.1
 ```
 
 Open the local URL printed by Streamlit (normally
 `http://localhost:8501`). The dashboard presents a country and year view,
 gaps below a configurable target, trends, and excluded or unverified records.
-The public snapshot works immediately; select local PostgreSQL only after the
-database is running and dbt models are built.
+When enabled, the local PostgreSQL option requires the database to be running
+and dbt models to be built.
 
 ### Streamlit Community Cloud
 
@@ -184,9 +192,9 @@ Deploy `app.py` from this repository in Streamlit Community Cloud. The app
 defaults to the checked-in `data/wuenic_snapshot.json`, a compact export of
 public WHO GHO national estimates for Pakistan and Uganda. The page displays
 the source and snapshot date. The hosted app needs no database, credentials,
-or Streamlit secrets; the local PostgreSQL option remains available when
-running locally. `requirements.txt` includes the dashboard dependencies used
-by the hosted app.
+or Streamlit secrets, and the data-source selector is hidden by default.
+`K2KALI_ENABLE_LOCAL_DATABASE=1` is an opt-in intended only for local runs.
+`requirements.txt` includes the dashboard dependencies used by the hosted app.
 
 ### 5. Run the pipeline with Airflow (optional)
 
